@@ -29,11 +29,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # GitHub-hosted Ubuntu images already include Android SDK and sdkmanager.
+      # Avoid setup-android's legacy "tools" package installation (removed from SDK repos).
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses >/dev/null
+
+      - name: Install Android 17 QPR2 SDK platform
+        run: sdkmanager --install "platforms;android-37-ext2" "platform-tools"
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
@@ -78,7 +80,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          app_version="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)"
+          app_version="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\\([^"]*\\)".*/\\1/p' app/build.gradle.kts | head -n1)"
           tag_version="${GITHUB_REF_NAME#v}"
           test -n "$app_version"
           if [ "$app_version" != "$tag_version" ]; then
@@ -92,11 +94,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # Use the Android SDK preinstalled on the GitHub-hosted runner.
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses >/dev/null
+
+      - name: Install Android 17 QPR2 SDK platform
+        run: sdkmanager --install "platforms;android-37-ext2" "platform-tools"
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
