@@ -136,12 +136,25 @@ jobs:
       - name: Build signed release APK
         run: ./gradlew --no-daemon :app:assembleRelease
 
-      - name: Verify release signature
+      - name: Verify release signature and certificate identity
+        env:
+          EXPECTED_CERT_SHA256: 98d759d1ba247dc5627a7724dfaac5da4aa99f210adf95fa4963d3733277f132
         run: |
           set -euo pipefail
           apk="app/build/outputs/apk/release/app-release.apk"
           test -s "$apk"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner" verify --verbose --print-certs "$apk"
+          apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner"
+          signature_info="$("$apksigner" verify --verbose --print-certs "$apk" 2>&1)"
+          printf '%s\\n' "$signature_info"
+          actual_cert_sha256="$(printf '%s\\n' "$signature_info" | sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: *//p' | head -n1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          expected_cert_sha256="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$actual_cert_sha256" ] || [ "$actual_cert_sha256" != "$expected_cert_sha256" ]; then
+            echo "Release signing certificate does not match the v1.0.28 trusted certificate." >&2
+            echo "Expected SHA-256: $expected_cert_sha256" >&2
+            echo "Actual SHA-256: ${actual_cert_sha256:-not found}" >&2
+            exit 1
+          fi
+          echo "Release signing certificate identity verified."
 
       - name: Generate checksum and build provenance
         shell: bash
