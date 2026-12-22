@@ -131,8 +131,8 @@ jobs:
           test -s "$apk"
           apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner"
           signature_info="$("$apksigner" verify --verbose --print-certs "$apk" 2>&1)"
-          printf '%s\\n' "$signature_info"
-          actual_cert_sha256="$(printf '%s\\n' "$signature_info" | sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: *//p' | head -n1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          printf '%s\n' "$signature_info"
+          actual_cert_sha256="$(printf '%s\n' "$signature_info" | sed -nE 's/^[[:space:]]*(V[0-9]+ Signer: )?(Signer #[0-9]+ )?certificate SHA-256 digest: *//p' | head -n1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           expected_cert_sha256="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           if [ -z "$actual_cert_sha256" ] || [ "$actual_cert_sha256" != "$expected_cert_sha256" ]; then
             echo "Release signing certificate does not match the v1.0.28 trusted certificate." >&2
@@ -223,8 +223,8 @@ jobs:
           test -s "$apk"
           apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner"
           signature_info="$("$apksigner" verify --verbose --print-certs "$apk" 2>&1)"
-          printf '%s\\n' "$signature_info"
-          actual_cert_sha256="$(printf '%s\\n' "$signature_info" | sed -n 's/^[[:space:]]*Signer #1 certificate SHA-256 digest: *//p' | head -n1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          printf '%s\n' "$signature_info"
+          actual_cert_sha256="$(printf '%s\n' "$signature_info" | sed -nE 's/^[[:space:]]*(V[0-9]+ Signer: )?(Signer #[0-9]+ )?certificate SHA-256 digest: *//p' | head -n1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           expected_cert_sha256="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           if [ -z "$actual_cert_sha256" ] || [ "$actual_cert_sha256" != "$expected_cert_sha256" ]; then
             echo "Release signing certificate does not match the v1.0.28 trusted certificate." >&2
