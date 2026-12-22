@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 仪器刻度环 -->
+    <path
+        android:pathData="M54,28 A26,26 0 1,1 54,80 A26,26 0 1,1 54,28"
+        android:fillColor="#00000000"
+        android:strokeColor="#263B56"
+        android:strokeWidth="3.2" />
+
+    <!-- 270° 渐变活跃弧 -->
+    <path
+        android:pathData="M35.62,72.38 A26,26 0 1,1 72.38,72.38"
+        android:fillColor="#00000000"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="34"
+                android:startY="72"
+                android:endX="74"
+                android:endY="32"
+                android:startColor="#FF4DA3FF"
+                android:endColor="#FF38F2C8" />
+        </aapt:attr>
+    </path>
+
+    <!-- 脉搏曲线 -->
+    <path
+        android:pathData="M33,54 L42,54 L47,43 L54.5,67 L60.5,46.5 L64.5,54 L75,54"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF4F8FF"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 琥珀色状态点 -->
+    <path
+        android:pathData="M54,81m-2.4,0a2.4,2.4 0,1 0,4.8 0a2.4,2.4 0,1 0,-4.8 0"
+        android:fillColor="#FFFFC15C" />
+</vector>
