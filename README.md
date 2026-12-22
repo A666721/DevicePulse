@@ -1,5 +1,17 @@
 # 机况 · Device Pulse
 
+## 自动构建与发布
+
+仓库已配置 GitHub Actions 工作流 [Android CI and Release](.github/workflows/android.yml)：
+
+- 推送到 `main` 或提交 Pull Request：自动执行 `:app:testDebugUnitTest`、`:app:lintDebug`、`:app:assembleDebug`，并上传 Debug APK 构建产物。
+- 推送形如 `v1.0.28` 的版本标签：先完成上述验证，再从该标签对应的仓库源码执行签名 Release 构建、APK 签名验证、SHA-256 生成，并创建 GitHub Release。
+- 发布工作流会检查 Git 标签版本与 `app/build.gradle.kts` 中的 `versionName` 是否一致；缺少签名密钥或签名验证失败时不会发布。
+- Release 需要在仓库 Settings → Secrets and variables → Actions 中配置以下 Actions secrets：`DEVICEPULSE_KEYSTORE_BASE64`（JKS/keystore 文件的 Base64 内容）、`DEVICEPULSE_KEYSTORE_PASSWORD`、`DEVICEPULSE_KEY_ALIAS`、`DEVICEPULSE_KEY_PASSWORD`。密钥库及密码不得提交到仓库。
+- 每个发布包附带 APK、SHA-256 校验文件和构建来源信息（标签、提交 SHA、Actions run ID）。这使 APK 可以追溯到确切源码提交；它不替代设备真机验收。
+
+发布新版本前，先更新 `versionName` / `versionCode` 并合并通过 CI 的变更，再创建与 `versionName` 完全一致的标签，例如 `v1.0.29`。
+
 一款面向 **Android 17（API 37）** 的原生系统状态监控 App。主体界面与采集层使用纯 Java + Android 框架 API 实现，不依赖 AndroidX、Compose、Kotlin；仅引入 Rikka 的 **Shizuku API 13.1.5** 作为可选的系统级增强读取通道（未安装 / 未授权 Shizuku 时自动降级，不影响基础功能）。整包约 **733 KB**，所有数据仅在本机展示。
 
 - **应用名称**：机况
