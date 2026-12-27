@@ -4,3 +4,9 @@ keystore/
 *.keystore
 .gradle/
 **/build/
+local.properties
+.idea/
+*.iml
+*.apk
+*.aab
+.DS_Store
