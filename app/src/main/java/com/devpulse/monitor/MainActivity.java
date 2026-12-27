@@ -944,7 +944,7 @@ public class MainActivity extends Activity {
             prefs.edit().putBoolean(KEY_BG_MONITOR, true).apply();
             if (!hasNotificationPermission()) requestNotificationPermission();
             startMonitorService();
-            Toast.makeText(this, "后台监测已开启，通知栏将显示实时状态",
+            Toast.makeText(this, "后台监测已开启，通知栏将保持低干扰常驻",
                     Toast.LENGTH_SHORT).show();
         } else {
             prefs.edit().putBoolean(KEY_BG_MONITOR, false).apply();
@@ -1012,7 +1012,7 @@ public class MainActivity extends Activity {
 
         boolean notifOk = hasNotificationPermission();
         addSettingInfoRow(box, "常驻通知",
-                notifOk ? "已开启 · 低重要性常驻（前台服务必需，不能完全隐藏）"
+                notifOk ? "已开启 · 静态低干扰常驻（不再实时刷新，前台服务必需）"
                         : "通知权限未授权 · 点按授权；当前后台监测仍在运行",
                 notifOk ? Palette.GREEN : Palette.AMBER, v -> {
                     if (hasNotificationPermission()) {
@@ -1235,7 +1235,7 @@ public class MainActivity extends Activity {
                 prefs.edit().putBoolean(KEY_BG_MONITOR, true).apply();
                 if (!hasNotificationPermission()) requestNotificationPermission();
                 startMonitorService();
-                Toast.makeText(this, "后台监测已开启，通知栏将显示实时状态",
+                Toast.makeText(this, "后台监测已开启，通知栏将保持低干扰常驻",
                         Toast.LENGTH_SHORT).show();
             }
             updateSamplingMode();
