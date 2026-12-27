@@ -20,7 +20,6 @@ import com.devpulse.monitor.data.PrivilegedReaderClient;
 import com.devpulse.monitor.data.Snapshot;
 import com.devpulse.monitor.ui.Palette;
 
-import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import rikka.shizuku.Shizuku;
@@ -29,9 +28,9 @@ import rikka.shizuku.Shizuku;
  * 后台持续监测前台服务（全应用唯一的常驻监测通知）。
  *
  * <p>持有一个 {@link MonitorEngine}，在应用退到后台或主界面被隐藏后继续采样，
- * 并把最新的 GPU 占用与帧率更新到低重要性常驻通知；同时为悬浮窗提供同一份快照，
- * 避免悬浮窗与后台监测各起一套采集器/两条通知。通知点击打开监测面板，
- * “停止监测”会停止服务并同时关闭依赖它的悬浮窗。</p>
+ * 并维护一条静态低重要性的常驻通知（不随采样周期反复刷新，仅在 Shizuku 状态变化或
+ * 手动刷新时更新）；同时为悬浮窗与前台界面提供同一份快照，避免多套采集器或双通知。
+ * 通知点击打开监测面板，“停止监测”会停止服务并同时关闭依赖它的悬浮窗。</p>
  */
 public class MonitorService extends Service {
     public static final String ACTION_START = "com.devpulse.monitor.action.MONITOR_START";
@@ -51,7 +50,6 @@ public class MonitorService extends Service {
     private static final String CHANNEL_ID = "device_pulse_monitor";
     private static final int NOTIFICATION_ID = 3102;
     private static final long[] INTERVALS = {1000L, 2000L, 5000L};
-    private static final long MIN_NOTIFY_GAP_MS = 800L;
 
     public interface Listener {
         void onSnapshot(Snapshot s);
@@ -65,7 +63,7 @@ public class MonitorService extends Service {
     private MonitorEngine engine;
     private SharedPreferences prefs;
     private long intervalMs = 1000L;
-    private long lastNotifyMs = 0L;
+    private String lastNotifiedSubText;
     private long lastSnapshotUptimeMs = 0L;
     private long lastRecoveryActionMs = 0L;
     private int engineRecoveryAttempt = 0;
@@ -146,7 +144,7 @@ public class MonitorService extends Service {
         MonitorService local = instance;
         if (local != null) {
             local.mainHandler.post(() -> {
-                if (instance == local) local.updateNotification();
+                if (instance == local) local.updateNotification(true);
             });
         }
     }
@@ -166,7 +164,9 @@ public class MonitorService extends Service {
         super.onCreate();
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         try {
-            ensureForeground(buildNotification(null));
+            String initialSubText = currentNotificationSubText();
+            ensureForeground(buildNotification(initialSubText));
+            lastNotifiedSubText = initialSubText;
         } catch (Throwable t) {
             // 无法进入前台时直接退出，避免 Android 17 前台服务超时崩溃
             running = false;
@@ -225,6 +225,7 @@ public class MonitorService extends Service {
             }
         } catch (Throwable ignored) {
         }
+        updateNotification(false);
         boolean auto;
         try {
             auto = prefs.getBoolean(KEY_AUTO_RECOVER, true);
@@ -268,7 +269,7 @@ public class MonitorService extends Service {
             return START_NOT_STICKY;
         }
         if (intent != null && ACTION_REFRESH.equals(intent.getAction())) {
-            updateNotification();
+            updateNotification(true);
             return stickyPolicy();
         }
         if (intent != null && ACTION_BOOT.equals(intent.getAction())) {
@@ -290,7 +291,7 @@ public class MonitorService extends Service {
         }
         if (instance == this) {
             intervalMs = intervalFromPrefs();
-            updateNotification();
+            updateNotification(false);
         }
         return stickyPolicy();
     }
@@ -334,18 +335,18 @@ public class MonitorService extends Service {
             } catch (Throwable ignored) {
             }
         }
-        long now = SystemClock.uptimeMillis();
-        if (lastNotifyMs == 0L || now - lastNotifyMs >= MIN_NOTIFY_GAP_MS) {
-            lastNotifyMs = now;
-            updateNotification();
-        }
     }
 
-    private void updateNotification() {
+    private void updateNotification(boolean force) {
         try {
+            String subText = currentNotificationSubText();
+            if (!force && subText.equals(lastNotifiedSubText)) {
+                return;
+            }
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) {
-                nm.notify(NOTIFICATION_ID, buildNotification(latestSnapshot));
+                nm.notify(NOTIFICATION_ID, buildNotification(subText));
+                lastNotifiedSubText = subText;
             }
         } catch (Throwable ignored) {
         }
@@ -371,31 +372,21 @@ public class MonitorService extends Service {
         }
     }
 
-    private Notification buildNotification(Snapshot s) {
-        String cpu = "--";
-        String gpu = "--";
-        String mem = "--";
-        String temp = "--";
-        String fps = "-- FPS";
-        if (s != null) {
-            if (s.cpuUsage >= 0f) cpu = Math.round(s.cpuUsage) + "%";
-            if (s.gpuUsage >= 0f) gpu = Math.round(s.gpuUsage) + "%";
-            if (s.memTotal > 0L) {
-                double usedGb = s.memUsed / 1073741824.0;
-                double totalGb = s.memTotal / 1073741824.0;
-                mem = String.format(Locale.US, "%.1f/%.1fGB", usedGb, totalGb);
+    private String currentNotificationSubText() {
+        try {
+            PrivilegedReaderClient c = PrivilegedReaderClient.get();
+            if (!c.isConnected()) {
+                if (c.isShizukuAvailable() && !c.hasPermission()) {
+                    return "Shizuku 未授权 · GPU/帧率暂不可用";
+                }
+                return "Shizuku 未连接 · GPU/帧率暂不可用";
             }
-            float t = !Float.isNaN(s.cpuTempC) ? s.cpuTempC : s.gpuTempC;
-            if (!Float.isNaN(t) && t > -40f && t < 150f) temp = Math.round(t) + "°C";
-            if (s.renderFps >= 0f) fps = Math.round(s.renderFps) + " FPS";
+        } catch (Throwable ignored) {
         }
-        String compact = "CPU " + cpu + " · GPU " + gpu + " · 内存 " + mem
-                + " · 温度 " + temp + " · " + fps;
-        String big = "CPU " + cpu + " · GPU " + gpu
-                + "\n内存 " + mem + " · 温度 " + temp
-                + "\n帧率 " + fps
-                + "\n后台持续监测 · 点按打开面板";
+        return "后台持续运行";
+    }
 
+    private Notification buildNotification(String subText) {
         // 用桌面启动 Intent 回到已有 singleTask 任务，避免 CLEAR_TOP 重建 Activity 造成“重启”。
         Intent open = null;
         try {
@@ -412,24 +403,10 @@ public class MonitorService extends Service {
         PendingIntent stopPending = PendingIntent.getService(this, 2, stop,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String subText = "后台持续运行";
-        try {
-            PrivilegedReaderClient c = PrivilegedReaderClient.get();
-            if (!c.isConnected()) {
-                if (c.isShizukuAvailable() && !c.hasPermission()) {
-                    subText = "Shizuku 未授权 · GPU/帧率暂不可用";
-                } else {
-                    subText = "Shizuku 未连接 · GPU/帧率暂不可用";
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-
         Notification.Builder builder = new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_pulse)
                 .setContentTitle("机况正在监测")
-                .setContentText(compact)
-                .setStyle(new Notification.BigTextStyle().bigText(big))
+                .setContentText("后台持续监测中 · 点按打开面板")
                 .setSubText(subText)
                 .setColor(Palette.CYAN)
                 .setOngoing(true)
