@@ -19,7 +19,6 @@
 - **包名**：`com.devpulse.monitor`
 - **版本**：`1.0.28`（versionCode 31）
 - **适配**：`minSdk 26`（Android 8.0+），`targetSdk 37`，`compileSdk 37.2`（Android 17 QPR2）
-- **芯片兼容**：联发科天玑、高通骁龙、小米玄戒（XRING）及其他使用 Arm Mali / 标准 devfreq 节点的 Android 设备
 - **设计**：深色科技风、全屏渐变光晕背景、环形仪表、趋势面积图与核心网格；宽屏自动切换四列布局
 
 ### 本地 Release 签名配置
