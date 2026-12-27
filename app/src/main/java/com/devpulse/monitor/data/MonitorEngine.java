@@ -267,6 +267,18 @@ public final class MonitorEngine {
             // keep zeros
         }
 
+        // 虚拟内存（swap）来自 Shizuku 通道读取的 /proc/meminfo；无权限时保持未知，界面显示 --
+        try {
+            if (priv != null && priv.swapTotalBytes >= 0L && priv.swapFreeBytes >= 0L) {
+                s.swapKnown = true;
+                s.swapTotal = Math.max(0L, priv.swapTotalBytes);
+                s.swapAvail = Math.max(0L, Math.min(s.swapTotal, priv.swapFreeBytes));
+                s.swapUsed = Math.max(0L, s.swapTotal - s.swapAvail);
+            }
+        } catch (Throwable ignored) {
+            s.swapKnown = false;
+        }
+
         try {
             StatFs fs = new StatFs(Environment.getDataDirectory().getAbsolutePath());
             s.storageTotal = Math.max(0L, fs.getTotalBytes());

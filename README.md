@@ -17,7 +17,7 @@
 - **应用名称**：机况
 - **英文副标**：DEVICE PULSE
 - **包名**：`com.devpulse.monitor`
-- **版本**：`1.0.30`（versionCode 33）
+- **版本**：`1.0.31`（versionCode 34）
 - **更新日志**：见 [CHANGELOG.md](CHANGELOG.md)
 - **适配**：`minSdk 26`（Android 8.0+），`targetSdk 37`，`compileSdk 37.2`（Android 17 QPR2）
 - **设计**：深色科技风、全屏渐变光晕背景、环形仪表、趋势面积图与核心网格；宽屏自动切换四列布局
@@ -53,7 +53,7 @@ keyPassword=替换为你的密钥密码
 | Shizuku 增强 | 连接状态（Shell / Root、UserService / Shell 兼容读取）、自动授权申请与重连 | 优先 Shizuku API 13.1.5 `UserService`（AIDL：`IPrivilegedReader`）；不可用时自动改为 Shizuku `newProcess` 常驻 Shell 只读采集 |
 | 屏幕帧率 | 实时渲染帧率（fps）、屏幕刷新率（Hz）、卡顿帧数；约 2 秒更新 | `dumpsys SurfaceFlinger --timestats`（Shizuku UserService 或 Shell 兼容通道后台采样）；刷新率主进程用 `DisplayManager` / `Display.Mode` 兜底 |
 | 悬浮窗 | 胶囊实时显示 CPU / GPU / 内存 / 温度 / 电量 / 帧率简写（如 `120fps`），可拖动、可锁定位置 | `MonitorService` 统一提供快照；`OverlayService` 使用 `TYPE_APPLICATION_OVERLAY` + 自绘 `OverlayView` 显示（悬浮窗开启时确保后台监测服务运行） |
-| 内存 | 已用/总量/可用、占用百分比与进度条 | `ActivityManager.MemoryInfo` |
+| 内存 | 已用/总量/可用、虚拟内存已用/总量（Shizuku 增强）、占用百分比与进度条 | `ActivityManager.MemoryInfo`；Shizuku 读取 `/proc/meminfo` 的 `SwapTotal` / `SwapFree`（无权限显示 `--`） |
 | 存储 | 已用/总量/剩余、占用百分比与进度条 | `StatFs`（应用数据分区） |
 | 电池 | 电量、状态、温度、电压、健康度、技术类型、充放电功率 | `BatteryManager` 与动态注册的粘性电池广播 |
 | 网络 | 下载/上传实时速率、传输类型、接口与 IP、下载趋势图 | `TrafficStats` 差值、`ConnectivityManager` |
@@ -70,7 +70,7 @@ keyPassword=替换为你的密钥密码
 
 ## 安装
 
-已签名 APK 发布在 [GitHub Releases](https://github.com/A666721/DevicePulse/releases)，最新正式发布以 Releases 页面为准（当前已发布 `v1.0.29`，仓库源码版本为 `1.0.30`）。
+已签名 APK 发布在 [GitHub Releases](https://github.com/A666721/DevicePulse/releases)，最新正式发布以 Releases 页面为准（当前已发布 `v1.0.29`，仓库源码版本为 `1.0.31`）。
 
 1. 从 Releases 下载 APK 与 SHA-256/构建来源信息，传到手机后点击安装并允许「安装未知应用」；或连接电脑后执行：
    ```bash

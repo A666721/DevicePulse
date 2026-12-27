@@ -34,6 +34,10 @@ public final class Snapshot {
     public long memAvail;
     public long memUsed;
     public boolean lowMemory;
+    public boolean swapKnown;
+    public long swapTotal;
+    public long swapUsed;
+    public long swapAvail;
 
     // Storage
     public long storageTotal;

@@ -137,6 +137,7 @@ public class MainActivity extends Activity {
     private TextView memUnit;
     private TextView memSub1;
     private TextView memSub2;
+    private TextView memSub3;
     private UsageBarView memBar;
 
     // Storage card
@@ -1639,11 +1640,15 @@ public class MainActivity extends Activity {
 
         memSub1 = createSubLine(Palette.MUTED);
         memSub2 = createSubLine(0xFF7F93AE);
+        memSub3 = createSubLine(Palette.MUTED);
         memSub1.setText("共 -- GB");
         memSub2.setText("可用 -- GB");
+        memSub3.setText("虚拟内存 --");
         card.root.addView(memSub1, Ui.matchWrap());
         card.root.addView(Ui.space(this, 1, 3));
         card.root.addView(memSub2, Ui.matchWrap());
+        card.root.addView(Ui.space(this, 1, 3));
+        card.root.addView(memSub3, Ui.matchWrap());
         card.root.addView(Ui.space(this, 1, 5));
 
         memBar = new UsageBarView(this);
@@ -2378,6 +2383,25 @@ public class MainActivity extends Activity {
             setText(memSub2, "可用 -- GB");
             memBar.setProgress(0f, false);
         }
+
+        int swapColor = Palette.MUTED;
+        if (!s.swapKnown) {
+            setText(memSub3, "虚拟内存 --");
+        } else if (s.swapTotal <= 0L) {
+            setText(memSub3, "虚拟内存 未启用");
+        } else {
+            float swapPct = s.swapUsed * 100f / s.swapTotal;
+            boolean swapHigh = swapPct >= 70f;
+            boolean swapCritical = swapPct >= 90f;
+            setText(memSub3, "虚拟内存 " + Ui.gb1(s.swapUsed) + "/" + Ui.gb1(s.swapTotal) + " GB"
+                    + (swapHigh ? " · 偏高" : ""));
+            if (swapCritical) {
+                swapColor = Palette.RED;
+            } else if (swapHigh || s.lowMemory) {
+                swapColor = Palette.AMBER;
+            }
+        }
+        if (memSub3.getCurrentTextColor() != swapColor) memSub3.setTextColor(swapColor);
 
         // Storage
         if (s.storageTotal > 0L) {

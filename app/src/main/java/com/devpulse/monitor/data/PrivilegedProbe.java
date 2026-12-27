@@ -137,6 +137,14 @@ public final class PrivilegedProbe {
         } catch (Throwable ignored) {
         }
 
+        sb.append("@@FPSDIAG\n");
+        sb.append("@@MEM\n");
+        try {
+            String mem = readText("/proc/meminfo", 4096);
+            if (mem != null) sb.append(mem.trim()).append('\n');
+        } catch (Throwable ignored) {
+        }
+
         sb.append("@@END\n");
         return sb.toString();
     }

@@ -445,6 +445,9 @@ public final class ShizukuShellBridge {
         sb.append("echo \"HDR|t=$fx_now|installed=$fx_ver|pid=$fx_pid|alive=$fx_alive|hb_age=$fx_hba|cache_age=$fx_ca|cache=$fx_cv\"; ");
         sb.append("tail -n 14 \"$DL\" 2>/dev/null | cut -c1-360\n");
 
+        sb.append("echo @@MEM\n");
+        sb.append("grep -E '^(SwapTotal|SwapFree):' /proc/meminfo 2>/dev/null\n");
+
         sb.append("echo @@END\n");
         sb.append("echo __DP_END_").append(token).append("__\n");
         return sb.toString();

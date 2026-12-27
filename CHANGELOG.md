@@ -2,6 +2,12 @@
 
 本文件记录机况（DevicePulse）的历史版本变更；快速上手、安装与权限说明见 [README.md](README.md)。
 
+## v1.0.31 更新（内存卡片显示虚拟内存）
+
+- 「内存」卡片内新增虚拟内存次级信息，显示 `已用/总量`；不单独占用卡片。无 Shizuku 增强时显示 `--`，设备未启用 swap 时显示“未启用”。
+- 通过 Shizuku UserService 与 Shell 兼容通道读取 `/proc/meminfo` 的 `SwapTotal` / `SwapFree`；swap 占用达到 70% 时提示“偏高”，达到 90% 标红，系统低内存时高亮该行。
+- 新增 `/proc/meminfo` swap 解析与特权快照解析单测；版本更新为 `1.0.31`（versionCode 34）。
+
 ## v1.0.30 更新（静态常驻通知）
 
 - 常驻通知改为静态低干扰显示，不再随每个采样周期刷新 CPU、GPU、内存、温度与帧率数值；仅在 Shizuku 状态变化或通知权限刷新时更新。

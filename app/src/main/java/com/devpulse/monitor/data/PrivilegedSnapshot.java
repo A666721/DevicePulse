@@ -13,6 +13,8 @@ public final class PrivilegedSnapshot {
     public String gpuText = "";
     public String fpsText = "";
     public String fpsDiagText = "";
+    public long swapTotalBytes = MemInfo.UNKNOWN;
+    public long swapFreeBytes = MemInfo.UNKNOWN;
 
     private static final String M_STAT = "@@STAT";
     private static final String M_LOAD = "@@LOAD";
@@ -21,6 +23,7 @@ public final class PrivilegedSnapshot {
     private static final String M_GPU = "@@GPU";
     private static final String M_FPS = "@@FPS";
     private static final String M_FPSDIAG = "@@FPSDIAG";
+    private static final String M_MEM = "@@MEM";
     private static final String M_END = "@@END";
 
     private PrivilegedSnapshot() {
@@ -39,12 +42,18 @@ public final class PrivilegedSnapshot {
         String cpuFreq = section(raw, M_CPUFREQ, M_GPU);
         String gpu = section(raw, M_GPU, M_FPS);
         String fps = section(raw, M_FPS, M_FPSDIAG);
-        String fpsDiag = section(raw, M_FPSDIAG, M_END);
+        String fpsDiag = section(raw, M_FPSDIAG, M_MEM);
+        String mem = section(raw, M_MEM, M_END);
         s.thermalText = thermal == null ? "" : thermal;
         s.cpuFreqText = cpuFreq == null ? "" : cpuFreq;
         s.gpuText = gpu == null ? "" : gpu;
         s.fpsText = fps == null ? "" : fps;
         s.fpsDiagText = fpsDiag == null ? "" : fpsDiag;
+        MemInfo memInfo = MemInfo.parse(mem);
+        if (memInfo.valid()) {
+            s.swapTotalBytes = memInfo.swapTotalBytes;
+            s.swapFreeBytes = memInfo.swapFreeBytes;
+        }
         return s;
     }
 
